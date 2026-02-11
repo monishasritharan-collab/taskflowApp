@@ -31,4 +31,18 @@ public sealed class AuthController : ControllerBase
             return Conflict(new { message = "Email already exists" });
         }
     }
+
+    [HttpPost("login")]
+    public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _authService.LoginAsync(request, ct);
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "INVALID_CREDENTIALS")
+        {
+            return Unauthorized(new { message = "Invalid email or password" });
+        }
+    }
 }

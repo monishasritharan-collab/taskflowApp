@@ -1,8 +1,11 @@
+using System.Text;
 using api.Application.Auth;
 using api.Infrastructure.Persistance;
 using FluentValidation;
 using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +19,24 @@ builder.Services.AddValidatorsFromAssemblyContaining<api.Application.Auth.Valida
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+var key = Encoding.ASCII.GetBytes("TaskFlowSuperSecretKey_2026_ChangeInProduction_123!");
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = false,
+        ValidateAudience = false,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(key)
+    };
+});
 
 // Swagger / OpenAPI (API documentation UI)
 builder.Services.AddEndpointsApiExplorer();
@@ -42,6 +63,10 @@ app.UseAuthorization();
 
 // Map controller routes
 app.MapControllers();
+
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Simple root endpoint so clicking the base URL doesn’t show 404
 app.MapGet("/", () => "API is running ✅");
